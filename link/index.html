@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مبدّل الروابط</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#0b1f1d;color:#fff;margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#12302c;border:1px solid #1f4a44;border-radius:20px;padding:28px 22px;max-width:560px;width:100%}
+h1{margin:0 0 8px;font-size:28px}p{color:#bfe3dc;line-height:1.7;margin:0 0 18px}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid #2a5a53;background:#0b1f1d;color:#fff;font-size:16px;direction:ltr;text-align:left}
+button{width:100%;padding:14px;border:0;border-radius:12px;background:#25d366;color:#06281a;font-size:17px;font-weight:700;cursor:pointer;margin-top:12px}
+button:active{transform:scale(.99)}
+#result{display:none;margin-top:20px;background:#0b1f1d;border:1px dashed #2a5a53;border-radius:12px;padding:14px}
+#out{word-break:break-all;direction:ltr;text-align:left;font-size:15px;color:#7ef0b2}
+#copy{background:#14b8a6;color:#04211d}
+#error{display:none;color:#fca5a5;margin-top:12px}
+small{display:block;color:#8fb8b1;margin-top:16px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>🔗 مبدّل الروابط</h1>
+<p>حط أي رابط هنا، وغادي يعطيك رابط آخر بشكل مختلف كيدّيك لنفس الموقع.</p>
+<input id="url" type="url" placeholder="https://example.com/page" autocomplete="off">
+<button id="make">بدّل الرابط</button>
+<div id="error"></div>
+<div id="result">
+<div id="out"></div>
+<button id="copy">📋 نسخ الرابط</button>
+</div>
+<small>ملاحظة: الرابط الجديد فيه الرابط الأصلي مشفّر (encoded) لداخل ديالو — ما كاين حتى قاعدة بيانات ولا تتبّع.</small>
+</div>
+<script>
+function encodeUrl(u){
+  // Strip scheme for compactness: h= https, p= http
+  let prefix='h', rest=u;
+  if(u.startsWith('https://')){prefix='h';rest=u.slice(8);}
+  else if(u.startsWith('http://')){prefix='p';rest=u.slice(7);}
+  const bytes=new TextEncoder().encode(rest);
+  let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));
+  return prefix+btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+const $=id=>document.getElementById(id);
+function make(){
+  const v=$('url').value.trim();
+  $('error').style.display='none';$('result').style.display='none';
+  let u;
+  try{u=new URL(v);}catch(e){
+    try{u=new URL('https://'+v);}catch(e2){showErr('هاد الرابط ما صالحش، تأكد منو وعاود.');return;}
+  }
+  if(!['http:','https:'].includes(u.protocol)||!u.hostname.includes('.')){
+    showErr('حط رابط صحيح كيبدا بـ https://');return;
+  }
+  const link=location.origin+'/go/?r='+encodeUrl(u.href);
+  $('out').textContent=link;
+  $('result').style.display='block';
+  $('copy').textContent='📋 نسخ الرابط';
+}
+function showErr(m){$('error').textContent=m;$('error').style.display='block';}
+$('make').onclick=make;
+$('url').addEventListener('keydown',e=>{if(e.key==='Enter')make();});
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('out').textContent);$('copy').textContent='✅ تنسخ!';}
+  catch(e){const r=document.createRange();r.selectNode($('out'));getSelection().removeAllRanges();getSelection().addRange(r);document.execCommand('copy');$('copy').textContent='✅ تنسخ!';}
+};
+</script>
+</body>
+</html>
